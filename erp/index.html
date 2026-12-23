@@ -163,7 +163,7 @@ window.google={script:{run:runner(null,null)}};
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 })();
 </script>
-<script>window.HG_VER='9e6fad2069';(function(){var last=Date.now();
+<script>window.HG_VER='3753716608';(function(){var last=Date.now();
 ['pointerdown','keydown','input'].forEach(function(e){addEventListener(e,function(){last=Date.now()},true)});
 function safe(){if(Date.now()-last<60000)return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;
  try{if(typeof BUSY!=='undefined'&&BUSY)return false;if(typeof PH_NEW!=='undefined'&&PH_NEW.length)return false;
@@ -1298,6 +1298,50 @@ addEventListener('load',function(){
   if(/[?&]bell=1/.test(location.search)){history.replaceState(null,'',location.pathname);open_();}
   navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',function(e){if(e.data==='bell')open_()});
 });
+})();
+</script>
+<style>#msg{z-index:70}</style><div id="shbox" style="position:fixed;inset:0;z-index:60;background:var(--bg);display:none;flex-direction:column">
+<div style="padding:14px 16px;background:var(--card);border-bottom:1px solid var(--line)"><b>🪪 사업자등록증 등록</b></div>
+<div id="shpv" style="flex:1;overflow:auto;padding:12px 14px;text-align:center"></div>
+<div style="padding:12px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;background:var(--card);border-top:1px solid var(--line)">
+<button id="shno" style="flex:1;padding:14px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--sub);font:inherit">취소</button>
+<button id="shok" style="flex:2;padding:14px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:inherit;font-weight:700">거래처로 등록</button></div></div>
+<script>
+(function(){
+var L=[],GO=false,$i=function(x){return document.getElementById(x)};
+function box(){return caches.open('hg-share')}
+async function show(){
+  if(!('caches' in window)||GO)return;
+  var c=await box(),ks=await c.keys();L=[];
+  for(var i=0;i<ks.length;i++){var b=await (await c.match(ks[i])).blob();L.push({k:ks[i],b:b,cid:(ks[i].url.match(/(\d{13})$/)||[])[1]});}
+  if(!L.length)return;
+  var pv=$i('shpv');pv.innerHTML='';
+  L.forEach(function(x){var e;if(/pdf/.test(x.b.type)){e=document.createElement('div');e.textContent='📄 PDF 파일';e.style.cssText='padding:40px 0;font-size:18px'}
+    else{e=document.createElement('img');e.src=URL.createObjectURL(x.b);e.style.cssText='max-width:100%;border-radius:8px;margin-bottom:10px'}pv.appendChild(e);});
+  $i('shbox').style.display='flex';
+}
+function b64(b){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res('data:image/png;base64,'+String(r.result).split(',')[1])};r.onerror=function(){rej(new Error('파일을 못 읽었어요'))};r.readAsDataURL(b)})}
+async function pack(b){
+  if(/pdf/.test(b.type)){if(b.size>2200000)throw new Error('PDF가 너무 커요 (2MB까지) → 메일로 보내 주세요');return b64(b)}  // 서버가 사진만 받아서 이름표만 png, PC가 속을 보고 PDF로 저장
+  var d=await shrink(b,2200,.88);if(d.length>2900000)d=await shrink(b,1600,.8);return d;
+}
+async function send(){
+  if(GO)return;GO=true;$i('shok').disabled=true;var n=0,all=L.length;
+  try{var c=await box();
+    for(var i=0;i<all;i++){$i('shok').textContent='보내는 중… '+(i+1)+'/'+all;var x=L[i],d=await pack(x.b);
+      await new Promise(function(res,rej){google.script.run.withSuccessHandler(res).withFailureHandler(rej)
+        .photoAdd({kind:'sign',txId:'cert',partner:'사업자등록증',memo:'공유',cid:x.cid,data:d})});
+      await c.delete(x.k);n++;}
+    $i('shbox').style.display='none';toast('🪪 보냈어요 · 1~2분 뒤 알림으로 결과가 와요');
+  }catch(e){await showAfter();toast('보내기 실패: '+e.message);}
+  GO=false;$i('shok').disabled=false;$i('shok').textContent='거래처로 등록';
+}
+async function showAfter(){GO=false;await show()}
+async function no(){if(GO)return;var c=await box(),ks=await c.keys();for(var i=0;i<ks.length;i++)await c.delete(ks[i]);$i('shbox').style.display='none'}
+addEventListener('load',function(){$i('shok').onclick=send;$i('shno').onclick=no;
+  if(/[?&]share=1/.test(location.search))history.replaceState(null,'',location.pathname);
+  if(/[?&]share=0/.test(location.search)){history.replaceState(null,'',location.pathname);toast('공유한 사진을 못 받았어요. 다시 해 주세요')}
+  show().catch(function(){});});
 })();
 </script>
 </body></html>
