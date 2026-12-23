@@ -163,7 +163,7 @@ window.google={script:{run:runner(null,null)}};
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){return r.update()}).catch(function(){})});
 })();
 </script>
-<script>window.HG_VER='ae463b83a7';(function(){var last=Date.now();
+<script>window.HG_VER='54a915b0fb';(function(){var last=Date.now();
 ['pointerdown','keydown','input'].forEach(function(e){addEventListener(e,function(){last=Date.now()},true)});
 function safe(){if(Date.now()-last<60000)return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;
  try{if(typeof BUSY!=='undefined'&&BUSY)return false;if(typeof PH_NEW!=='undefined'&&PH_NEW.length)return false;
@@ -1301,11 +1301,11 @@ addEventListener('load',function(){
 })();
 </script>
 <style>#msg{z-index:70}</style><div id="shbox" style="position:fixed;inset:0;z-index:60;background:var(--bg);display:none;flex-direction:column">
-<div style="padding:14px 16px;background:var(--card);border-bottom:1px solid var(--line)"><b>🪪 사업자등록증 등록</b></div>
+<div style="padding:14px 16px;background:var(--card);border-bottom:1px solid var(--line)"><b>🪪 사업자등록증 · 📇 명함 등록</b></div>
 <div id="shpv" style="flex:1;overflow:auto;padding:12px 14px;text-align:center"></div>
 <div style="padding:12px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;background:var(--card);border-top:1px solid var(--line)">
 <button id="shno" style="flex:1;padding:14px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--sub);font:inherit">취소</button>
-<button id="shok" style="flex:2;padding:14px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:inherit;font-weight:700">거래처로 등록</button></div></div>
+<button id="shok" style="flex:2;padding:14px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:inherit;font-weight:700">거래처에 등록</button></div></div>
 <script>
 (function(){
 var L=[],GO=false,$i=function(x){return document.getElementById(x)};
@@ -1334,7 +1334,7 @@ async function send(){
       await c.delete(x.k);n++;}
     $i('shbox').style.display='none';toast('🪪 보냈어요 · 1~2분 뒤 알림으로 결과가 와요');
   }catch(e){await showAfter();toast('보내기 실패: '+e.message);}
-  GO=false;$i('shok').disabled=false;$i('shok').textContent='거래처로 등록';
+  GO=false;$i('shok').disabled=false;$i('shok').textContent='거래처에 등록';
 }
 async function showAfter(){GO=false;await show()}
 async function no(){if(GO)return;var c=await box(),ks=await c.keys();for(var i=0;i<ks.length;i++)await c.delete(ks[i]);$i('shbox').style.display='none'}
