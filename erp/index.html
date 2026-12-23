@@ -163,7 +163,7 @@ window.google={script:{run:runner(null,null)}};
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){return r.update()}).catch(function(){})});
 })();
 </script>
-<script>window.HG_VER='54a915b0fb';(function(){var last=Date.now();
+<script>window.HG_VER='9e1b0917ba';(function(){var last=Date.now();
 ['pointerdown','keydown','input'].forEach(function(e){addEventListener(e,function(){last=Date.now()},true)});
 function safe(){if(Date.now()-last<60000)return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;
  try{if(typeof BUSY!=='undefined'&&BUSY)return false;if(typeof PH_NEW!=='undefined'&&PH_NEW.length)return false;
@@ -333,6 +333,8 @@ setInterval(chk,5*60000);document.addEventListener('visibilitychange',function()
 const GOAL=20000000;  // 월 매출 목표 (2026-10-23 사장님: 2,000만)
 // 작년 월별 매출 (PC ERP의 PREV_YEAR와 같은 값, 계산서+카드 기준)
 const PREV={1:10124000,2:8925636,3:9076000,4:10460000,5:16166100,6:19862000,7:25797000,8:14373909,9:33277000,10:18995591,11:32792000,12:23579000};
+// y년 m월과 견줄 '작년 같은 달' 매출: 2025년은 위 표, 2026년부터는 거래 장부에서 저절로 (2026-12-23, 예전엔 해가 바뀌어도 2025년과 비교)
+const prevS=(y,m)=>+y===2026?PREV[m]:sales().filter(t=>t.d.startsWith(`${y-1}-${String(m).padStart(2,'0')}`)).reduce((a,t)=>a+t.s,0);
 let TX=[];
 const $=id=>document.getElementById(id);
 const won=n=>Math.round(n).toLocaleString('ko-KR');
@@ -398,7 +400,7 @@ function render(){
   const sum=a=>a.reduce((s,t)=>s+t.s,0);
   const mS=sum(sales().filter(t=>t.d.startsWith(ym))),yS=sum(sales().filter(t=>t.d.startsWith(y)));
   const m=d.getMonth()+1,dim=new Date(d.getFullYear(),m,0).getDate();
-  let yP=0;for(let i=1;i<=m;i++)yP+=i<m?PREV[i]:PREV[i]*d.getDate()/dim;
+  let yP=0;for(let i=1;i<=m;i++)yP+=i<m?prevS(y,i):prevS(y,i)*d.getDate()/dim;
   const dp=yP?Math.round((yS-yP)/yP*100):null,pct=Math.round(mS/GOAL*100);
   const un=unpaidTx(),unSum=un.reduce((s,t)=>s+due(t),0);
   const tS=sum(sales().filter(t=>t.d===td));
@@ -418,7 +420,7 @@ function render(){
 }
 // 매출 속도 (12/3 사장님, PC ERP tdPace와 같은 계산): 이번 달 vs 비교 달, 날짜별 누적 + 주차별 + 영업일 기준
 // 카드매출은 t.dy {"03":공급가}(결제한 날)로, 날짜 모르는 카드매출은 뺌. 기본 비교 = 작년 같은 달(날짜별로 정확할 때, 27년 10월~) 아니면 지난달
-const KR_HOLI=new Set(["2025-12-25","2026-01-01","2026-02-16","2026-02-17","2026-02-18","2026-03-01","2026-03-02","2026-05-05","2026-05-24","2026-05-25","2026-06-03","2026-06-06","2026-08-15","2026-08-17","2026-09-24","2026-09-25","2026-09-26","2026-10-03","2026-10-05","2026-10-09","2026-12-25","2027-01-01","2027-02-06","2027-02-07","2027-02-08","2027-02-09","2027-03-01","2027-03-03","2027-05-05","2027-05-13","2027-06-06","2027-08-15","2027-08-16","2027-09-14","2027-09-15","2027-09-16","2027-10-03","2027-10-04","2027-10-09","2027-10-11","2027-12-25","2027-12-27"]);
+const KR_HOLI=new Set(["2025-12-25","2026-01-01","2026-02-16","2026-02-17","2026-02-18","2026-03-01","2026-03-02","2026-05-05","2026-05-24","2026-05-25","2026-06-03","2026-06-06","2026-08-15","2026-08-17","2026-09-24","2026-09-25","2026-09-26","2026-10-03","2026-10-05","2026-10-09","2026-12-25","2027-01-01","2027-02-06","2027-02-07","2027-02-08","2027-02-09","2027-03-01","2027-03-03","2027-05-01","2027-05-03","2027-05-05","2027-05-13","2027-06-06","2027-07-17","2027-07-19","2027-08-15","2027-08-16","2027-09-14","2027-09-15","2027-09-16","2027-10-03","2027-10-04","2027-10-09","2027-10-11","2027-12-25","2027-12-27"]);
 let PACE_CMP=null;
 // 월별 매출 ↔ 매출 속도 버튼 (12/3 사장님): 한 칸에서 바꿔 보기, 고른 것 기억
 function hvShow(v){if(v){try{localStorage.setItem('hv_view',v)}catch(e){}}else{try{v=localStorage.getItem('hv_view')}catch(e){}v=v||'m'}
@@ -778,7 +780,7 @@ function top5(ym){
 }
 
 function chart(y,nowM){
-  const ms=[...Array(12)].map((_,i)=>({i,s:sales().filter(t=>t.d.startsWith(`${y}-${String(i+1).padStart(2,'0')}`)).reduce((a,t)=>a+t.s,0),p:PREV[i+1]||0}));
+  const ms=[...Array(12)].map((_,i)=>({i,s:sales().filter(t=>t.d.startsWith(`${y}-${String(i+1).padStart(2,'0')}`)).reduce((a,t)=>a+t.s,0),p:prevS(y,i+1)}));
   const W=340,H=170,L=4,R=4,T=18,B=18,pw=W-L-R,ph=H-T-B,cw=pw/12;
   const max=Math.max(GOAL,...ms.map(m=>Math.max(m.s,m.p)))*1.15,yv=v=>T+ph-v/max*ph,xc=i=>L+(i+.5)*cw;
   let g=`<line x1="${L}" x2="${W-R}" y1="${yv(GOAL)}" y2="${yv(GOAL)}" stroke="#f39c12" stroke-dasharray="4 4"/>`;
@@ -954,7 +956,7 @@ function renderMonth(){
   const l=TX.filter(t=>t.d.startsWith(MV)),s=l.filter(t=>t.t==='매출'),b=l.filter(t=>t.t==='매입');
   const sum=(a,k='s')=>a.reduce((x,t)=>x+t[k],0);
   const ss=sum(s),card=sum(s.filter(t=>t.card)),un=s.filter(t=>!t.card&&!t.paid).reduce((a,t)=>a+due(t),0),bs=sum(b);
-  const prev=y===2026?PREV[m]:0,dp=prev?Math.round((ss-prev)/prev*100):null,pct=Math.round(ss/GOAL*100);
+  const prev=prevS(y,m),dp=prev?Math.round((ss-prev)/prev*100):null,pct=Math.round(ss/GOAL*100);
   const g={};s.forEach(t=>{const k=pk(t.p);(g[k]=g[k]||{p:t.card?'카드매출':short(t.p),k,l:[],s:0,un:0}).l.push(t);g[k].s+=t.s;if(!t.card&&!t.paid)g[k].un+=due(t);});
   const ps=Object.values(g).sort((a,b)=>b.s-a.s),max=ps[0]?ps[0].s:1;
   const months={};sales().forEach(t=>{const k=t.d.slice(0,7);months[k]=(months[k]||0)+t.s;});
