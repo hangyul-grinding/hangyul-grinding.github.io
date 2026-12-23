@@ -136,7 +136,7 @@ function runner(ok,bad){return new Proxy({},{get:function(_,p){
     call(p,a,ok,bad);};
 }})}
 window.google={script:{run:runner(null,null)}};
-if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){return r.update()}).catch(function(){})});
 })();
 </script>
 <script>/* 한결연마 QR 만들기 (2026-12-12, 용달 서명 QR) — 바깥 라이브러리 없이 직접 (바이트 모드 · 오류정정 M · 버전 1~9, 영문 URL 180자까지)
@@ -227,7 +227,7 @@ var qrSvg = (function () {
   };
 })();
 if (typeof module !== 'undefined') module.exports = qrSvg;
-</script><script>window.HG_VER='3753716608';(function(){var last=Date.now();
+</script><script>window.HG_VER='ae463b83a7';(function(){var last=Date.now();
 ['pointerdown','keydown','input'].forEach(function(e){addEventListener(e,function(){last=Date.now()},true)});
 function safe(){if(Date.now()-last<60000)return false;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return false;
  try{if(typeof BUSY!=='undefined'&&BUSY)return false;if(typeof PH_NEW!=='undefined'&&PH_NEW.length)return false;
