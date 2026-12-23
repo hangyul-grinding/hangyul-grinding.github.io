@@ -4,6 +4,18 @@ self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.o
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
+  // 🪪 12/23 휴대폰 '공유 → 한결ERP' (사진·PDF 3개까지) → 캐시에 넣고 앱을 엶
+  if (e.request.method === 'POST' && u.origin === location.origin && u.pathname.endsWith('/share')) {
+    e.respondWith((async () => {
+      try {
+        const fs = (await e.request.formData()).getAll('files').filter(f => f && f.size).slice(0, 3);
+        const c = await caches.open('hg-share'), t = Date.now();
+        for (let i = 0; i < fs.length; i++) await c.put('share-item/' + (t + i), new Response(fs[i], { headers: { 'Content-Type': fs[i].type || 'image/jpeg' } }));
+        return Response.redirect(fs.length ? './?share=1' : './?share=0', 303);
+      } catch (x) { return Response.redirect('./?share=0', 303); }
+    })());
+    return;
+  }
   if (u.origin !== location.origin || e.request.method !== 'GET') return;
   if (u.pathname.endsWith('ver.txt')) return;  // 12/7 새 버전 확인은 늘 인터넷에서
   // 11/30: 화면(html)은 인터넷에서 먼저 새로 받음(4초 안에 안 오면 저장해 둔 것) — 예전엔 저장본을 먼저 띄워 새 버전이 두세 번 열어야 보였음
